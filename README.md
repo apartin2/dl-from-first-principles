@@ -6,7 +6,7 @@ A slow, hands-on, CPU-runnable PyTorch series built to make deep learning mechan
 
 ## Series Roadmap
 * **Part 1 (Done):** *Tabular Neural Networks From Scratch* — Activations, dead neurons, vanishing gradients, LayerNorm, Pre-Norm residual skip connections, entity embeddings, and an honest head-to-head vs. `LightGBM` on `UCI Adult` (`48,842` rows).
-* **Part 2 (Next):** *Vision CNNs From Scratch* — `Conv2d` residual blocks, receptive fields, and a PyTorch keypoint-heatmap CNN with soft-argmax trained on crops from `cv-monocular-metrology` vs. our classical OpenCV sub-pixel localizer.
+* **Part 2 (Done):** *Vision CNNs From Scratch* — `Conv2d` residual blocks, receptive fields (`5×5` vs. `41×41`), `GlobalAvgPool` vs. 2D `SpatialSoftArgmax2d`, U-Net skip connections, and an honest head-to-head vs. our classical OpenCV sub-pixel localizer on `64×64` tee-box metrology crops.
 * **Part 3 (Planned):** *Transformers From Scratch* — Coding `MultiHeadSelfAttention` in pure PyTorch, `1/√d_k` scaling collapse, Pre-Norm vs. Post-Norm, and a mini-ViT vs. CNN data-efficiency study.
 * **Part 4 (Planned):** *Generative Deep Learning* — Autoencoders, VAEs (reparameterization trick + KL balance), and stabilizing GANs (`DCGAN` vs. `WGAN-GP`).
 
@@ -53,6 +53,33 @@ All preprocessing (`log1p` on skewed capital-gain/loss, `StandardScaler`, catego
 
 ---
 
+## Part 2 Results — `64×64` Tee-Box Metrology Crops (`cv-monocular-metrology` physics, CPU)
+
+All neural models trained in **`246.1s` total on CPU** (`1,200` train / `250` val crops with 50% clean wood / 50% hard broadcast nuisances + horizontal flip augmentation) and evaluated on disjoint held-out splits of `300` crops each: **Clean Wood** (`natural_wood`), **Hard Nuisance** (`59%` painted white/gray/blue/yellow tees, harsh shadows, blur, JPEG compression), and **OOD Shift** (`cx` shifted strictly outside `[24, 40]` to `[18, 23]` or `[41, 46]`).
+
+| Model | Params | RF (px) | Clean KP (px) | Clean MAE (in) | Hard KP (px) | Hard MAE (in) | OOD Shift KP (px) | CPU ms / crop |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Classical OpenCV Sub-Pixel (`100%` det) | 0 | — | 0.60 | 0.056 | 2.27 | 0.473 | 1.42 | 4.78 |
+| `FlattenedMLP` (`12,288 → 128 → 128`) | 1,590,790 | — | 1.40 | 0.313 | 1.90 | 0.322 | 8.13 | **0.49** |
+| `DirectCoordCNN` (`ConvRes` + `GlobalAvgPool`) | 26,718 | `41×41` | 0.79 | 0.082 | 1.05 | 0.128 | 6.67 | 2.26 |
+| `ShallowHeatmapCNN` (2-Conv + Soft-Argmax) | 851 | `5×5` | 0.73 | 0.077 | 2.63 | 0.339 | 1.97 | 0.80 |
+| `EncoderDecoderHeatmapCNN` (No Skips) | 32,899 | `41×41` | **0.10** | **0.014** | 0.21 | 0.039 | **0.16** | 4.45 |
+| `UNetHeatmapCNN` (ResBlocks + Skips + Soft-Argmax) | 36,099 | `41×41` | 0.10 | 0.015 | **0.21** | **0.039** | 0.16 | 4.30 |
+
+* **Inductive bias & OOD shift:** `FlattenedMLP` (`1.59M` params) explodes to **`8.13 px`** on unseen horizontal shifts; `DirectCoordCNN` still blows up to **`6.67 px`** because `GlobalAvgPool` collapses spatial coordinates before the linear head. A tiny `851`-param heatmap CNN holds **`1.97 px`** purely from translation equivariance + soft-argmax.
+* **Receptive field & painted-tee robustness:** On Clean Wood, Classical OpenCV is sharp (**`0.60 px` / `0.056 in`**). On Hard Nuisances (`59%` non-wood tees where `R - G` contrast vanishes), OpenCV's `tee_base` error jumps to **`5.05 px`** (**`0.473 in` MAE**), while the `41×41` RF `UNetHeatmapCNN` stays at **`0.24 px`** on `tee_base` (**`0.039 in` MAE**) and matches OpenCV CPU latency (`4.30` vs. `4.78 ms/crop`).
+* **Honest skip-connection ablation:** At `64×64` with modest `4×` downsampling (`64 → 32 → 16 → 32 → 64`), U-Net skip connections essentially tied the skip-free encoder-decoder (`0.21 px` vs. `0.21 px` hard, `0.16 px` vs. `0.16 px` OOD). Skips matter far more when encoders downsample `16×–32×` on complex high-res scenes.
+
+![Inductive Bias and Translation Equivariance](figures/04_cnn_inductive_bias_and_shift.png)
+
+![UNet Stage-1 Feature Maps and RGB Soft-Argmax Heatmaps](figures/05_cnn_heatmaps_and_feature_maps.png)
+
+![Classical OpenCV vs Learned PyTorch CNNs Clean vs Hard](figures/06_cnn_vs_opencv_clean_vs_hard.png)
+
+*(Exact values are synced directly against `results/part2_vision_cnn_results.json`.)*
+
+---
+
 ## Reproducing Locally
 
 ```bash
@@ -60,15 +87,22 @@ All preprocessing (`log1p` on skewed capital-gain/loss, `StandardScaler`, catego
 uv venv .venv --python 3.12
 uv pip install -e ".[dev]"
 
-# 2. Run offline unit tests (leak-free <UNK> handling, hooks, all 6 activations, TabularResNet)
+# 2. Run offline unit tests (Part 1 tabular + Part 2 vision CNNs / soft-argmax / OpenCV)
 pytest -v
 
-# 3. Run the full UCI Adult Part 1 benchmark (~4 minutes on CPU)
+# 3. Run Part 1 UCI Adult tabular benchmark (~4 minutes on CPU)
 python scripts/run_part1_tabular_lab.py
+
+# 4. Run Part 2 64x64 tee-box metrology CNN lab (~4 minutes on CPU)
+python -u scripts/run_part2_vision_cnn_lab.py
 ```
 
 ## Key Source Files
 * `src/dl_lab/data.py` — Leak-free OpenML `adult` loader, `TabularDataset`, and offline test bundle
 * `src/dl_lab/tabular_net.py` — `get_activation`, `init_linear_for_activation`, `EntityEmbeddingEncoder`, `PlainMLP`, `ResidualTabularBlock`, `TabularResNet`
 * `src/dl_lab/diagnostics.py` — Forward/backward PyTorch hooks (`ActivationAndGradientTracker`), calibration metrics, temperature scaling
-* `src/dl_lab/trainer.py` — Clean training loop with `AdamW`, cosine LR, gradient clipping, early stopping
+* `src/dl_lab/trainer.py` — Clean tabular training loop with `AdamW`, cosine LR, gradient clipping, early stopping
+* `src/dl_lab/cv_data.py` — Self-contained `64×64` tee-box crop simulator (`cv-monocular-metrology` physics) and `KeypointCropDataset`
+* `src/dl_lab/cv_baseline.py` — Adapted classical OpenCV sub-pixel ball-rim + wood-vs-turf localizer
+* `src/dl_lab/vision_net.py` — `compute_receptive_field`, `SpatialSoftArgmax2d`, `ConvResBlock`, `FlattenedMLP`, `DirectCoordCNN`, `ShallowHeatmapCNN`, `EncoderDecoderHeatmapCNN`
+* `src/dl_lab/cv_trainer.py` — Keypoint + KL-heatmap CPU trainer and single-crop latency evaluator

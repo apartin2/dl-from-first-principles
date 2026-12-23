@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dl-from-first-principles"
 version = "0.1.0"
-description = "Controlled PyTorch deep learning ablations from scratch on CPU (tabular MLPs/ResNets, activations, gradients, and beyond)."
+description = "Controlled PyTorch deep learning ablations from scratch on CPU (tabular MLPs/ResNets, vision CNNs, activations, gradients, and beyond)."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Aaron Partin" }]
@@ -19,6 +19,7 @@ dependencies = [
     "matplotlib>=3.8",
     "pydantic>=2.7",
     "torch>=2.3",
+    "opencv-python-headless>=4.9",
 ]
 
 [project.optional-dependencies]
