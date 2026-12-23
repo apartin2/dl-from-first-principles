@@ -1,0 +1,301 @@
+{
+  "dataset": {
+    "name": "UCI Adult Census Income (OpenML v2)",
+    "total_rows": 48842,
+    "train_rows": 34189,
+    "val_rows": 7326,
+    "test_rows": 7327,
+    "positive_rate_train": 0.23928749012840386,
+    "num_features": [
+      "age",
+      "fnlwgt",
+      "education-num",
+      "capital-gain",
+      "capital-loss",
+      "hours-per-week"
+    ],
+    "cat_features": [
+      "workclass",
+      "education",
+      "marital-status",
+      "occupation",
+      "relationship",
+      "race",
+      "sex",
+      "native-country"
+    ],
+    "cat_cardinalities": [
+      10,
+      17,
+      8,
+      16,
+      7,
+      6,
+      3,
+      43
+    ]
+  },
+  "activation_shootout": [
+    {
+      "activation": "sigmoid",
+      "roc_auc": 0.9026024585256583,
+      "pr_auc": 0.7436693470810304,
+      "log_loss": 0.3263045934260149,
+      "brier": 0.10413112425527886,
+      "ece_10bin": 0.011622491290945823,
+      "mean_inactive_pct": 0.8450784367325006,
+      "grad_l1_over_last": 1.9136576259060243,
+      "best_epoch": 11,
+      "train_seconds": 17.465395599982003
+    },
+    {
+      "activation": "tanh",
+      "roc_auc": 0.908577555601541,
+      "pr_auc": 0.7710583273116648,
+      "log_loss": 0.3152345676728571,
+      "brier": 0.10041983352024078,
+      "ece_10bin": 0.008950066871516036,
+      "mean_inactive_pct": 7.6916086890581825,
+      "grad_l1_over_last": 4.9954178348578155,
+      "best_epoch": 14,
+      "train_seconds": 16.255634500004817
+    },
+    {
+      "activation": "relu",
+      "roc_auc": 0.9060071503850798,
+      "pr_auc": 0.7535336079319613,
+      "log_loss": 0.32155929724479715,
+      "brier": 0.10250449490802192,
+      "ece_10bin": 0.009593624620772822,
+      "mean_inactive_pct": 51.744313093263706,
+      "grad_l1_over_last": 4.11895955451333,
+      "best_epoch": 12,
+      "train_seconds": 16.548417199985124
+    },
+    {
+      "activation": "leaky_relu",
+      "roc_auc": 0.9057062668313133,
+      "pr_auc": 0.7525008603715184,
+      "log_loss": 0.3216705077084254,
+      "brier": 0.1026848920978273,
+      "ece_10bin": 0.007086608441094601,
+      "mean_inactive_pct": 0.4323049455380706,
+      "grad_l1_over_last": 4.081263379788524,
+      "best_epoch": 12,
+      "train_seconds": 16.447159300005296
+    },
+    {
+      "activation": "gelu",
+      "roc_auc": 0.9072656419023127,
+      "pr_auc": 0.7583057467351721,
+      "log_loss": 0.3191536608905311,
+      "brier": 0.10179420874392696,
+      "ece_10bin": 0.009879320354370051,
+      "mean_inactive_pct": 0.24635465246618296,
+      "grad_l1_over_last": 4.1827265553383075,
+      "best_epoch": 12,
+      "train_seconds": 17.227528799994616
+    },
+    {
+      "activation": "silu",
+      "roc_auc": 0.9070124494152318,
+      "pr_auc": 0.7582778787628247,
+      "log_loss": 0.3192017655340733,
+      "brier": 0.1018660467981073,
+      "ece_10bin": 0.007197880091966573,
+      "mean_inactive_pct": 0.151525773003753,
+      "grad_l1_over_last": 3.9393643059144794,
+      "best_epoch": 12,
+      "train_seconds": 16.720406999986153
+    }
+  ],
+  "depth_and_gradients": [
+    {
+      "model": "2-Layer Plain MLP (ReLU, No Norm)",
+      "short_label": "2L ReLU\n(No Norm)",
+      "roc_auc": 0.9077521726555797,
+      "pr_auc": 0.7639891374227871,
+      "log_loss": 0.3174962885174458,
+      "brier": 0.10126894776049412,
+      "ece_10bin": 0.00873886593047104,
+      "mean_inactive_pct": 54.63444812973933,
+      "grad_l1_over_last": 1.4889088192962132,
+      "epoch1_grad_norms": [
+        0.02362984543972051,
+        0.015870579268171717
+      ],
+      "best_epoch": 15,
+      "train_seconds": 13.610193800006527,
+      "inference_ms_per_1k": 0.6424048060384265
+    },
+    {
+      "model": "8-Layer Plain MLP (Sigmoid, No Norm)",
+      "short_label": "8L Sigmoid\n(No Norm)",
+      "roc_auc": 0.8982394934840289,
+      "pr_auc": 0.7375163568372466,
+      "log_loss": 0.3325001714479421,
+      "brier": 0.10670302891135912,
+      "ece_10bin": 0.004743615763388356,
+      "mean_inactive_pct": 31.722120423505864,
+      "grad_l1_over_last": 7.788149791387919e-05,
+      "epoch1_grad_norms": [
+        4.949025218824073e-07,
+        1.023441585409694e-06,
+        3.7106378094089885e-06,
+        1.5529353908304846e-05,
+        6.751957193751986e-05,
+        0.0003187265318780164,
+        0.0014441173485438548,
+        0.006354558337201823
+      ],
+      "best_epoch": 15,
+      "train_seconds": 28.029984399996465,
+      "inference_ms_per_1k": 1.594226832650434
+    },
+    {
+      "model": "8-Layer Plain MLP (ReLU, No Norm)",
+      "short_label": "8L ReLU\n(No Norm)",
+      "roc_auc": 0.906606973007061,
+      "pr_auc": 0.7625759386537492,
+      "log_loss": 0.31947045836364935,
+      "brier": 0.10203400167863953,
+      "ece_10bin": 0.011940895451931208,
+      "mean_inactive_pct": 65.86785483271329,
+      "grad_l1_over_last": 2.5964932562094716,
+      "epoch1_grad_norms": [
+        0.0351605300805462,
+        0.027111509370047655,
+        0.02332817467012957,
+        0.02063925560118992,
+        0.018218025412243693,
+        0.015464429646285612,
+        0.013671113900951486,
+        0.013541544926589105
+      ],
+      "best_epoch": 16,
+      "train_seconds": 26.794112100003986,
+      "inference_ms_per_1k": 1.8935580725177983
+    },
+    {
+      "model": "8-Layer Plain MLP (SiLU + LayerNorm)",
+      "short_label": "8L SiLU\n(+ LayerNorm)",
+      "roc_auc": 0.9068672270469345,
+      "pr_auc": 0.7614103415847879,
+      "log_loss": 0.3192658873469828,
+      "brier": 0.10152914992818318,
+      "ece_10bin": 0.009082443007608548,
+      "mean_inactive_pct": 0.15834212605493947,
+      "grad_l1_over_last": 4.179795679755802,
+      "epoch1_grad_norms": [
+        0.04179737430566283,
+        0.011843626359616643,
+        0.00989174033834863,
+        0.008640596344233004,
+        0.008125345695263414,
+        0.008093117173316318,
+        0.008180789781539743,
+        0.009999860641060036
+      ],
+      "best_epoch": 14,
+      "train_seconds": 29.39224000001559,
+      "inference_ms_per_1k": 2.1344069863060855
+    },
+    {
+      "model": "8-Layer TabularResNet (4 Pre-Norm SiLU Blocks)",
+      "short_label": "8L ResNet\n(Skips + Norm)",
+      "roc_auc": 0.9108947683309212,
+      "pr_auc": 0.7814407235066201,
+      "log_loss": 0.3103160425759271,
+      "brier": 0.0989644216819937,
+      "ece_10bin": 0.01109106358949266,
+      "mean_inactive_pct": 0.10386309619044275,
+      "grad_l1_over_last": 3.133993324642137,
+      "epoch1_grad_norms": [
+        0.03590032508346572,
+        0.004851044735996358,
+        0.013808222216512286,
+        0.0031712528113136762,
+        0.011067567087376296,
+        0.0029841746592810794,
+        0.010812799307281401,
+        0.0039020147862663464,
+        0.011455137699620048
+      ],
+      "best_epoch": 16,
+      "train_seconds": 23.648520800023107,
+      "inference_ms_per_1k": 2.218452302587257
+    }
+  ],
+  "tabular_vs_gbdt": [
+    {
+      "model": "Logistic Regression (One-Hot)",
+      "short_label": "LogReg\n(One-Hot)",
+      "roc_auc": 0.9036873791220792,
+      "pr_auc": 0.764247225189719,
+      "log_loss": 0.3209017156144515,
+      "brier": 0.10279852440991351,
+      "ece_10bin": 0.008403411230078142,
+      "train_seconds": 0.36441509998985566,
+      "inference_ms_per_1k": 2.2123925212386326
+    },
+    {
+      "model": "8-Layer Plain MLP (ReLU, No Norm)",
+      "short_label": "8L Plain MLP\n(ReLU)",
+      "roc_auc": 0.906606973007061,
+      "pr_auc": 0.7625759386537492,
+      "log_loss": 0.31947045836364935,
+      "brier": 0.10203400167863953,
+      "ece_10bin": 0.011940895451931208,
+      "train_seconds": 26.794112100003986,
+      "inference_ms_per_1k": 1.8935580725177983
+    },
+    {
+      "model": "8-Layer TabularResNet (Raw)",
+      "short_label": "TabularResNet\n(Raw)",
+      "roc_auc": 0.9108947683309212,
+      "pr_auc": 0.7814407235066201,
+      "log_loss": 0.3103160425759271,
+      "brier": 0.0989644216819937,
+      "ece_10bin": 0.01109106358949266,
+      "train_seconds": 23.648520800023107,
+      "inference_ms_per_1k": 2.218452302587257
+    },
+    {
+      "model": "8-Layer TabularResNet (Temp-Scaled)",
+      "short_label": "TabularResNet\n(Scaled)",
+      "roc_auc": 0.9108947683309212,
+      "pr_auc": 0.7814407235066201,
+      "log_loss": 0.30983354655891965,
+      "brier": 0.09894953176838714,
+      "ece_10bin": 0.007698367027131733,
+      "train_seconds": 23.648520800023107,
+      "inference_ms_per_1k": 2.218452302587257
+    },
+    {
+      "model": "LightGBM (Raw)",
+      "short_label": "LightGBM\n(Raw)",
+      "roc_auc": 0.928864833896927,
+      "pr_auc": 0.8321154696594476,
+      "log_loss": 0.27488392062434924,
+      "brier": 0.08738653736476144,
+      "ece_10bin": 0.010764161307372424,
+      "train_seconds": 0.39394750000792556,
+      "inference_ms_per_1k": 3.8302306516277254
+    },
+    {
+      "model": "LightGBM (Temp-Scaled)",
+      "short_label": "LightGBM\n(Scaled)",
+      "roc_auc": 0.928864833896927,
+      "pr_auc": 0.8321154696594476,
+      "log_loss": 0.2748779663864893,
+      "brier": 0.0873867259989235,
+      "ece_10bin": 0.010719210917043873,
+      "train_seconds": 0.39394750000792556,
+      "inference_ms_per_1k": 3.8302306516277254
+    }
+  ],
+  "temperatures": {
+    "tabular_resnet": 1.0662907035031823,
+    "lightgbm": 0.9986511941024987
+  }
+}
