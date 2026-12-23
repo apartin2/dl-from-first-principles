@@ -7,7 +7,7 @@ A slow, hands-on, CPU-runnable PyTorch series built to make deep learning mechan
 ## Series Roadmap
 * **Part 1 (Done):** *Tabular Neural Networks From Scratch* — Activations, dead neurons, vanishing gradients, LayerNorm, Pre-Norm residual skip connections, entity embeddings, and an honest head-to-head vs. `LightGBM` on `UCI Adult` (`48,842` rows).
 * **Part 2 (Done):** *Vision CNNs From Scratch* — `Conv2d` residual blocks, receptive fields (`5×5` vs. `41×41`), `GlobalAvgPool` vs. 2D `SpatialSoftArgmax2d`, U-Net skip connections, and an honest head-to-head vs. our classical OpenCV sub-pixel localizer on `64×64` tee-box metrology crops.
-* **Part 3 (Planned):** *Transformers From Scratch* — Coding `MultiHeadSelfAttention` in pure PyTorch, `1/√d_k` scaling collapse, Pre-Norm vs. Post-Norm, and a mini-ViT vs. CNN data-efficiency study.
+* **Part 3 (Done):** *Transformers From Scratch* — Pure-PyTorch `MultiHeadSelfAttention`, `1/√d_k` scaling collapse & spiky gradients, Pre-Norm vs. Post-Norm without warmup, positional encodings, Layer-1 attention X-rays, and a Mini-ViT vs. UNet CNN data-efficiency study (`100 → 1,800` crops).
 * **Part 4 (Planned):** *Generative Deep Learning* — Autoencoders, VAEs (reparameterization trick + KL balance), and stabilizing GANs (`DCGAN` vs. `WGAN-GP`).
 
 ---
@@ -80,6 +80,45 @@ All neural models trained in **`246.1s` total on CPU** (`1,200` train / `250` va
 
 ---
 
+## Part 3 Results — Pure-PyTorch Transformers & Mini-ViT vs. UNet CNN (CPU)
+
+Zero `nn.MultiheadAttention` or `nn.TransformerEncoder` wrappers, and **zero spatial convolutions** inside the Mini-ViT encoder or decoder (`8×8` non-overlapping patches → `64` tokens → `MultiHeadSelfAttention` → patch-linear `64×64` heatmaps + `SpatialSoftArgmax2d`). Evaluated on the **exact same disjoint `N = 300` test splits** as Part 2 (`405.1s` total CPU runtime).
+
+### 1. Mini-ViT Architecture Ablations (`N_train = 1,200`, `16` epochs)
+
+| Variant | Params | Ep-1 Entropy | Clean KP (px) | Hard KP (px) | Hard MAE (in) | OOD Shift KP (px) | CPU ms / crop |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `No Pos Emb` | 94,608 | 0.977 | 0.54 | 1.25 | 0.181 | **0.94** | 2.33 |
+| `Learned Pos (Ref)` | 97,680 | 0.954 | 0.33 | 0.50 | **0.077** | 1.48 | 2.59 |
+| `2D SinCos Pos` | 94,608 | 0.978 | **0.30** | **0.49** | 0.080 | 1.37 | 2.08 |
+| `Unscaled QK (d_k=64)` | 162,944 | 0.464 | 0.67 | 1.01 | 0.155 | 1.95 | 2.39 |
+| `Scaled QK (d_k=64)` | 162,944 | 0.850 | 0.37 | 0.55 | 0.091 | 1.47 | **2.02** |
+| `Pre-Norm (d=6, no warmup)` | 135,600 | 0.911 | 0.33 | 0.53 | 0.077 | 1.59 | 3.15 |
+| `Post-Norm (d=6, no warmup)` | 135,504 | 0.928 | 0.52 | 0.77 | 0.105 | 1.66 | 3.24 |
+
+* **Analytical + live `1/√d_k` scaling:** At `d_k = 256`, unscaled `Q Kᵀ` blows score std to **`15.99`**, collapses normalized entropy to **`0.066`**, puts **`89.3%`** of mass on one random token, and zeroes out **`96.1%`** of attention weights while spiking `Q` gradient norms **`~60×`** (`0.0479` vs. `0.0008`). Live at `d_k = 64`, scaling nearly halves Hard error (**`0.55` vs. `1.01 px`**).
+* **Pre-Norm vs. Post-Norm (`d=6`, no warmup):** Pre-Norm beat Post-Norm cleanly (**`0.53` vs. `0.77 px`** Hard, **`0.33` vs. `0.52 px`** Clean) with smaller, steadier Epoch-1 gradient norms.
+* **The `No Pos Emb` twist:** Dropping positional embeddings hurt in-distribution Hard error (**`1.25` vs. `0.49 px`**) *but actually improved OOD Shift* (**`0.94` vs. `1.48 px`**) because permutation-equivariant attention never memorized `[26, 38]` patch indices.
+
+### 2. Data Efficiency: Mini-ViT (`98K` params) vs. UNet CNN (`36K` params)
+
+| `N_train` | ViT Hard KP (px) | UNet Hard KP (px) | ViT OOD KP (px) | UNet OOD KP (px) | ViT Train (s) | UNet Train (s) |
+|---:|---:|---:|---:|---:|---:|---:|
+| `100` | 4.10 | **0.83** | 5.96 | **0.73** | **4.1** | 6.0 |
+| `300` | 3.27 | **0.54** | 5.24 | **0.43** | **7.3** | 14.7 |
+| `900` | 0.84 | **0.29** | 1.58 | **0.22** | **18.8** | 37.3 |
+| `1,800` | 0.35 | **0.21** | 1.56 | **0.16** | **33.4** | 72.6 |
+
+![1/sqrt(d_k) Scaling and Pre-Norm vs Post-Norm](figures/07_attention_scaling_and_prenorm.png)
+
+![Mini-ViT Layer-1 and Final-Layer Attention Maps](figures/08_vit_attention_maps_xray.png)
+
+![Mini-ViT vs UNet CNN Data Efficiency](figures/09_vit_vs_cnn_data_efficiency.png)
+
+*(Exact values are synced directly against `results/part3_transformer_results.json`.)*
+
+---
+
 ## Reproducing Locally
 
 ```bash
@@ -87,7 +126,7 @@ All neural models trained in **`246.1s` total on CPU** (`1,200` train / `250` va
 uv venv .venv --python 3.12
 uv pip install -e ".[dev]"
 
-# 2. Run offline unit tests (Part 1 tabular + Part 2 vision CNNs / soft-argmax / OpenCV)
+# 2. Run offline unit tests (Part 1 tabular + Part 2 vision CNNs + Part 3 Transformers)
 pytest -v
 
 # 3. Run Part 1 UCI Adult tabular benchmark (~4 minutes on CPU)
@@ -95,6 +134,9 @@ python scripts/run_part1_tabular_lab.py
 
 # 4. Run Part 2 64x64 tee-box metrology CNN lab (~4 minutes on CPU)
 python -u scripts/run_part2_vision_cnn_lab.py
+
+# 5. Run Part 3 pure-PyTorch Transformer & Mini-ViT lab (~7 minutes on CPU)
+python -u scripts/run_part3_transformer_lab.py
 ```
 
 ## Key Source Files
@@ -106,3 +148,5 @@ python -u scripts/run_part2_vision_cnn_lab.py
 * `src/dl_lab/cv_baseline.py` — Adapted classical OpenCV sub-pixel ball-rim + wood-vs-turf localizer
 * `src/dl_lab/vision_net.py` — `compute_receptive_field`, `SpatialSoftArgmax2d`, `ConvResBlock`, `FlattenedMLP`, `DirectCoordCNN`, `ShallowHeatmapCNN`, `EncoderDecoderHeatmapCNN`
 * `src/dl_lab/cv_trainer.py` — Keypoint + KL-heatmap CPU trainer and single-crop latency evaluator
+* `src/dl_lab/transformer_net.py` — Pure-PyTorch `MultiHeadSelfAttention`, `TransformerBlock`, `make_2d_sincos_pos_embed`, `run_scaling_micro_experiment`, `MiniViTHeatmap`
+* `src/dl_lab/transformer_trainer.py` — Warmup+cosine trainer with Epoch-1 block gradient norm and attention-entropy hooks
