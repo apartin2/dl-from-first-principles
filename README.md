@@ -8,7 +8,7 @@ A slow, hands-on, CPU-runnable PyTorch series built to make deep learning mechan
 * **Part 1 (Done):** *Tabular Neural Networks From Scratch* — Activations, dead neurons, vanishing gradients, LayerNorm, Pre-Norm residual skip connections, entity embeddings, and an honest head-to-head vs. `LightGBM` on `UCI Adult` (`48,842` rows).
 * **Part 2 (Done):** *Vision CNNs From Scratch* — `Conv2d` residual blocks, receptive fields (`5×5` vs. `41×41`), `GlobalAvgPool` vs. 2D `SpatialSoftArgmax2d`, U-Net skip connections, and an honest head-to-head vs. our classical OpenCV sub-pixel localizer on `64×64` tee-box metrology crops.
 * **Part 3 (Done):** *Transformers From Scratch* — Pure-PyTorch `MultiHeadSelfAttention`, `1/√d_k` scaling collapse & spiky gradients, Pre-Norm vs. Post-Norm without warmup, positional encodings, Layer-1 attention X-rays, and a Mini-ViT vs. UNet CNN data-efficiency study (`100 → 1,800` crops).
-* **Part 4 (Planned):** *Generative Deep Learning* — Autoencoders, VAEs (reparameterization trick + KL balance), and stabilizing GANs (`DCGAN` vs. `WGAN-GP`).
+* **Part 4 (Done):** *Generative Deep Learning From Scratch* — `ConvAutoencoder`, `ConvVAE` (explicit reparameterization trick + `β`-KL collapse sweep), vanilla `DCGAN`, and `WGAN-GP` (`InstanceNorm2d` + 1-Lipschitz gradient penalty) on `32×32` tee-box crops.
 
 ---
 
@@ -119,6 +119,35 @@ Zero `nn.MultiheadAttention` or `nn.TransformerEncoder` wrappers, and **zero spa
 
 ---
 
+## Part 4 Results — Generative Deep Learning on `32×32` Tee-Box Crops (`latent_dim = 16`, CPU)
+
+All 6 models share the exact same `ConvDecoder32` upsampling generator architecture (`NearestNeighbor Upsample + Conv2d`, avoiding checkerboard artifacts) trained on `1,600` clean-wood `32×32` crops (`50/50` in-dist + off-center shifts) and evaluated on `300` held-out test crops and `200` random prior samples `z ~ N(0, I)` (`489.7s` total CPU runtime).
+
+| Model | Params | PSNR (dB) | KL (nats) | Active Dims | `FD_spatial` (↓) | Sharpness Ratio | Diversity Ratio | Ball Presence |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ConvAE (β=0)` | 146,859 | **29.94** | — | 16/16 | 3.40 | 0.01 | 0.09 | 0.0% |
+| `ConvVAE (β=0.25)` | 163,259 | 29.27 | 22.6 | 14/16 | 0.71 | 0.15 | 0.62 | 54.5% |
+| `ConvVAE (β=1.0)` | 163,259 | 27.13 | 11.9 | 8/16 | 0.41 | 0.23 | 0.75 | 75.5% |
+| `ConvVAE (β=25.0)` | 163,259 | 22.19 | 3.0 | 3/16 | 0.21 | 0.10 | 0.74 | 96.5% |
+| `DCGAN (BCE)` | 131,460* | — | — | — | 0.25 | **0.72** | 1.09 | 95.0% |
+| `WGAN-GP (λ=10)` | 131,572* | — | — | — | **0.08** | 0.55 | **0.98** | **97.5%** |
+
+*\*Generator alone is `61,451` params (exact capacity match with the AE/VAE decoder).*
+
+* **Why Autoencoders can't sample:** `ConvAE` achieved the sharpest reconstructions (**`29.94 dB`**, `16/16` active dims), yet random `z ~ N(0, I)` samples fell straight into unregularized latent holes (**`FD = 3.40`**, **`0.0%` ball presence**, blank green mud).
+* **Posterior collapse on `β`-VAE:** Cranking `β` from `0.25 → 1.0 → 25.0` drove active latent dims down **`14/16 → 8/16 → 3/16`**, KL down **`22.6 → 11.9 → 3.0 nats`**, and PSNR down **`29.27 → 27.13 → 22.19 dB`**. Notice the metric trap: `β=25` lowered `FD_spatial` (`0.21`) and raised `ball_presence` (`96.5%`) *only* by collapsing onto blurry average blobs (`sharpness = 0.10`).
+* **Why `WGAN-GP` won overall:** While vanilla `DCGAN` suffered discriminator overpowering (`D_last = 0.167`, `G_last = 2.403`, noisy mottled turf artifacts), `WGAN-GP` pinned critic input-gradient norms cleanly near `1.0` (`gnorm_last = 1.100`), achieving **`FD_spatial = 0.08`** (**`3.1×` lower** than DCGAN, **`5.1×` lower** than `VAE β=1.0`), **`0.98` diversity**, and **`97.5%` ball presence**.
+
+![Autoencoder vs beta-VAE Reconstructions and Interpolation](figures/10_ae_vs_vae_beta_and_interp.png)
+
+![DCGAN vs WGAN-GP Training Dynamics and Prior Samples](figures/11_gan_training_and_samples.png)
+
+![Generative Model Tradeoff Benchmark](figures/12_generative_tradeoff_benchmark.png)
+
+*(Exact values are synced directly against `results/part4_generative_results.json`.)*
+
+---
+
 ## Reproducing Locally
 
 ```bash
@@ -126,17 +155,14 @@ Zero `nn.MultiheadAttention` or `nn.TransformerEncoder` wrappers, and **zero spa
 uv venv .venv --python 3.12
 uv pip install -e ".[dev]"
 
-# 2. Run offline unit tests (Part 1 tabular + Part 2 vision CNNs + Part 3 Transformers)
+# 2. Run offline unit tests (all 29 tests across Parts 1–4)
 pytest -v
 
-# 3. Run Part 1 UCI Adult tabular benchmark (~4 minutes on CPU)
+# 3. Run each CPU lab independently (~4–8 minutes each)
 python scripts/run_part1_tabular_lab.py
-
-# 4. Run Part 2 64x64 tee-box metrology CNN lab (~4 minutes on CPU)
 python -u scripts/run_part2_vision_cnn_lab.py
-
-# 5. Run Part 3 pure-PyTorch Transformer & Mini-ViT lab (~7 minutes on CPU)
 python -u scripts/run_part3_transformer_lab.py
+python -u scripts/run_part4_generative_lab.py
 ```
 
 ## Key Source Files
@@ -150,3 +176,5 @@ python -u scripts/run_part3_transformer_lab.py
 * `src/dl_lab/cv_trainer.py` — Keypoint + KL-heatmap CPU trainer and single-crop latency evaluator
 * `src/dl_lab/transformer_net.py` — Pure-PyTorch `MultiHeadSelfAttention`, `TransformerBlock`, `make_2d_sincos_pos_embed`, `run_scaling_micro_experiment`, `MiniViTHeatmap`
 * `src/dl_lab/transformer_trainer.py` — Warmup+cosine trainer with Epoch-1 block gradient norm and attention-entropy hooks
+* `src/dl_lab/generative_net.py` — `ConvAutoencoder`, `ConvVAE` (reparameterization + ELBO), `DCGANGenerator`, `DCGANDiscriminator`, `WGANCritic`, `compute_gradient_penalty`
+* `src/dl_lab/generative_trainer.py` — `FD_spatial`, sharpness/diversity/ball-presence metrics, and AE/VAE/DCGAN/WGAN-GP trainers
